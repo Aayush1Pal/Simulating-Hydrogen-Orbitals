@@ -6,7 +6,8 @@ This project aims to simulate the electron cloud of an atom using the Schröding
 
 The probability density is computed from the electron's quantum numbers and polar coordinates, providing a three-dimensional representation of atomic orbitals such as the familiar *s*, *p*, and *d* orbitals.
 
-The project is deployed at https://vercel.com/aayush1pal/simulating-hydrogen-orbitals/H3gVVLGasqz1TeCGd6MUXSWfh4tY. However, due to contraints it does not utilize the original python code, instead using javascript as a replacement for the same.
+The project is deployed at https://simulating-hydrogen-orbitals-jhj6e0yi1-aayush1pal.vercel.app/. 
+However, due to contraints it does not utilize the original python code, instead using javascript as a replacement for the same.
 
 ## Technologies Used
 
