@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hydrogen Orbital Explorer</title>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#080d18;--panel:#111a2b;--line:#263650;--muted:#9aabc5;--text:#eef4ff;--accent:#71d6ce}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 65% 0%,#15243b 0,#080d18 55%);color:var(--text);font:15px/1.5 Inter,system-ui,Segoe UI,sans-serif}
+main{max-width:1280px;margin:auto;padding:34px 24px 60px}.eyebrow{color:var(--accent);letter-spacing:.16em;text-transform:uppercase;font-size:11px;font-weight:700}
+h1{font-size:clamp(30px,5vw,52px);line-height:1.05;margin:12px 0} .intro{max-width:720px;color:var(--muted);margin:0 0 26px}
+.layout{display:grid;grid-template-columns:290px minmax(0,1fr);gap:18px}.panel,.visual{background:linear-gradient(145deg,#121e31,#0d1524);border:1px solid var(--line);border-radius:18px}
+.panel{padding:22px}.visual{min-height:600px;overflow:hidden;position:relative}#plot{width:100%;height:600px}
+label{display:block;color:#cbd8ec;font-size:13px;margin:17px 0 7px}select,input{width:100%;background:#0a1220;color:var(--text);border:1px solid #31445f;border-radius:9px;padding:11px;font:inherit}
+button{width:100%;border:0;border-radius:10px;background:var(--accent);color:#062321;font-weight:750;padding:12px;margin-top:20px;cursor:pointer}button:disabled{opacity:.55;cursor:wait}
+.hint,.status{font-size:12px;color:var(--muted);margin-top:12px}.status{min-height:20px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}.stat{padding:12px;border:1px solid var(--line);border-radius:12px;background:#0b1422}.stat b{display:block;font-size:19px}.stat span{font-size:11px;color:var(--muted)}
+.note{margin-top:18px;padding:15px;border-left:2px solid var(--accent);background:#0c1725;color:var(--muted);font-size:13px;border-radius:0 10px 10px 0}
+footer{color:#70819c;font-size:12px;margin-top:22px}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.visual{min-height:440px}#plot{height:440px}.panel{order:0}}
+</style></head>
+<body><main>
+<div class="eyebrow">Quantum mechanics · Interactive 3D</div>
+<h1>Hydrogen Orbital Explorer</h1>
+<p class="intro">Explore the spatial probability density of the hydrogen atom. Change the quantum numbers and rotate the orbital to see how the electron cloud's shape and radial structure change.</p>
+<div class="layout">
+<section class="panel">
+<div class="eyebrow">Orbital controls</div>
+<label for="n">Principal quantum number · n</label><select id="n"><option>1</option><option>2</option><option>3</option><option selected>4</option><option>5</option></select>
+<label for="l">Azimuthal quantum number · l</label><select id="l"></select>
+<label for="m">Magnetic quantum number · m</label><select id="m"></select>
+<label for="level">Isosurface threshold · <span id="levelText">0.12</span></label><input id="level" type="range" min=".04" max=".42" step=".01" value=".12">
+<label for="resolution">Grid resolution</label><select id="resolution"><option value="32">Fast · 32³</option><option value="44" selected>Balanced · 44³</option><option value="56">Detailed · 56³</option></select>
+<button id="render">Generate orbital</button><div class="status" id="status" aria-live="polite">Ready.</div>
+<div class="stats"><div class="stat"><b id="nVal">4</b><span>n state</span></div><div class="stat"><b id="lVal">1</b><span>l state</span></div><div class="stat"><b id="mVal">0</b><span>m state</span></div></div>
+<div class="note">The plotted surface is a constant-probability-density boundary, not an electron trajectory. Colours indicate relative probability density.</div>
+</section>
+<section class="visual"><div id="plot"></div></section>
+</div>
+<footer>Hydrogenic wavefunction · atomic units (a₀ = 1) · Real spherical-harmonic basis for directional orbital shapes.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+function fillQuantum(){
+ const n=+$('n').value, oldL=$('l').value, oldM=$('m').value;
+ $('l').innerHTML=Array.from({length:n},(_,i)=>'<option value="'+i+'">'+i+'</option>').join('');
+ $('l').value=String(Math.min(Number(oldL||0),n-1));
+ fillM(); syncStats();
+}
+function fillM(){
+ const l=+$('l').value, old=+$('m').value;
+ $('m').innerHTML=Array.from({length:2*l+1},(_,i)=>i-l).map(v=>'<option value="'+v+'">'+v+'</option>').join('');
+ $('m').value=String(Math.max(-l,Math.min(l,Number.isFinite(old)?old:0)));syncStats();
+}
+function syncStats(){ $('nVal').textContent=$('n').value;$('lVal').textContent=$('l').value;$('mVal').textContent=$('m').value; }
+$('n').addEventListener('change',fillQuantum);$('l').addEventListener('change',fillM);
+$('m').addEventListener('change',syncStats);
+$('level').addEventListener('input',()=> $('levelText').textContent=(+$('level').value).toFixed(2));
+function factorial(n){let x=1;for(let i=2;i<=n;i++)x*=i;return x;}
+function assocLegendre(l,m,x){
+ let pmm=1;
+ if(m>0){const somx2=Math.sqrt(Math.max(0,(1-x)*(1+x)));let fact=1;for(let i=1;i<=m;i++){pmm*=(-fact)*somx2;fact+=2;}}
+ if(l===m)return pmm;
+ let pmmp1=x*(2*m+1)*pmm;if(l===m+1)return pmmp1;
+ let pll=0;for(let ll=m+2;ll<=l;ll++){pll=((2*ll-1)*x*pmmp1-(ll+m-1)*pmm)/(ll-m);pmm=pmmp1;pmmp1=pll;}return pll;
+}
+function laguerre(k,a,x){if(k===0)return 1;if(k===1)return 1+a-x;let p0=1,p1=1+a-x;for(let i=2;i<=k;i++){const p=((2*i-1+a-x)*p1-(i-1+a)*p0)/i;p0=p1;p1=p;}return p1;}
+function density(x,y,z,n,l,m){
+ const r=Math.sqrt(x*x+y*y+z*z)+1e-10, ct=z/r, phi=Math.atan2(y,x), am=Math.abs(m);
+ const rho=2*r/n, k=n-l-1, alpha=2*l+1;
+ const logNorm=.5*(3*Math.log(2/n)+Math.log(factorial(k))-Math.log(2*n)-Math.log(factorial(n+l)));
+ const radial=Math.exp(logNorm-rho/2)*Math.pow(rho,l)*laguerre(k,alpha,rho);
+ const norm=Math.sqrt((2*l+1)/(4*Math.PI)*factorial(l-am)/factorial(l+am));
+ const p=assocLegendre(l,am,ct);
+ const angular=norm*p*(m===0?1:(m>0?Math.SQRT2*Math.cos(am*phi):Math.SQRT2*Math.sin(am*phi)));
+ return radial*radial*angular*angular;
+}
+async function render(){
+ const btn=$('render');btn.disabled=true;$('status').textContent='Computing wavefunction grid…';
+ try{
+  await new Promise(r=>setTimeout(r,30));
+  const n=+$('n').value,l=+$('l').value,m=+$('m').value,N=+$('resolution').value;
+  const lim=Math.max(12,2.5*n*n), xs=[],ys=[],zs=[],vals=[];let max=0;
+  for(let i=0;i<N;i++)xs.push(-lim+2*lim*i/(N-1));
+  for(let j=0;j<N;j++)ys.push(-lim+2*lim*j/(N-1));
+  for(let k=0;k<N;k++)zs.push(-lim+2*lim*k/(N-1));
+  for(let i=0;i<N;i++)for(let j=0;j<N;j++)for(let k=0;k<N;k++){const p=density(xs[i],ys[j],zs[k],n,l,m);vals.push(p);if(p>max)max=p;}
+  const normalized=vals.map(v=>v/max), threshold=+$('level').value;
+  $('status').textContent='Rendering 3D isosurface…';
+  const trace={type:'isosurface',x:[],y:[],z:[],value:normalized,isomin:threshold,isomax:Math.min(1,threshold+.015),surface:{count:1},colorscale:[[0,'#39b9b0'],[1,'#f6c86b']],opacity:.78,showscale:false,caps:{x:{show:false},y:{show:false},z:{show:false}},lighting:{ambient:.55,diffuse:.8,specular:.45,roughness:.35,fresnel:.2}};
+  for(let i=0;i<N;i++)for(let j=0;j<N;j++)for(let k=0;k<N;k++){trace.x.push(xs[i]);trace.y.push(ys[j]);trace.z.push(zs[k]);}
+  await Plotly.react('plot',[trace],{paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)',margin:{l:0,r:0,t:24,b:0},font:{color:'#dce8f7'},scene:{bgcolor:'rgba(0,0,0,0)',aspectmode:'cube',xaxis:{title:'x / a₀',gridcolor:'#263650',zerolinecolor:'#52647d'},yaxis:{title:'y / a₀',gridcolor:'#263650',zerolinecolor:'#52647d'},zaxis:{title:'z / a₀',gridcolor:'#263650',zerolinecolor:'#52647d'}},uirevision:'orbital'}, {responsive:true,displaylogo:false});
+  $('status').textContent='Complete · '+N+'³ grid points · drag to rotate.';
+ }catch(e){console.error(e);$('status').textContent='Could not render: '+e.message;}
+ finally{btn.disabled=false;}
+}
+$('render').addEventListener('click',render);fillQuantum();render();
+</script></body></html>
