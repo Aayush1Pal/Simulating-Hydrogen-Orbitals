@@ -2,9 +2,11 @@
 
 ## Overview
 
-This project aims to simulate the **electron cloud of an atom** using the principles of **Quantum Mechanics** and the **Schrödinger Wave Equation**. Rather than modeling the exact trajectory of an electron, the simulation visualizes the **probability distribution** of finding an electron in space based on its quantum state.
+This project aims to simulate the electron cloud of an atom using the Schrödinger Wave Equation. Rather than modeling the exact trajectory of an electron, the simulation visualizes the probability distribution of finding an electron in space based on its quantum state.
 
-The probability density is computed from the electron's **quantum numbers** and **polar coordinates**, providing a three-dimensional representation of atomic orbitals such as the familiar *s*, *p*, and *d* orbitals.
+The probability density is computed from the electron's quantum numbers and polar coordinates, providing a three-dimensional representation of atomic orbitals such as the familiar *s*, *p*, and *d* orbitals.
+
+The project is deployed at https://vercel.com/aayush1pal/simulating-hydrogen-orbitals/H3gVVLGasqz1TeCGd6MUXSWfh4tY. However, due to contraints it does not utilize the original python code, instead using javascript as a replacement for the same.
 
 ## Technologies Used
 
